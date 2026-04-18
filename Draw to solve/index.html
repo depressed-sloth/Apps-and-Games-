@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#080c14" />
+  <title>DRAWN REALITY</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+<body>
+<div id="game-container">
+
+  <!-- ══════════════════════════════ MAIN MENU ══════════════════════════════ -->
+  <div id="screen-menu" class="screen">
+    <canvas id="menu-canvas"></canvas>
+    <div class="menu-overlay">
+      <div class="scan-line"></div>
+      <div class="menu-logo-wrap">
+        <div class="menu-sub">[ PHYSICS PUZZLE EXPERIMENT ]</div>
+        <h1 class="menu-logo">
+          <span class="logo-d">DRAWN</span><span class="logo-r">REALITY</span>
+        </h1>
+        <div class="logo-tag">DRAW &nbsp;·&nbsp; BREAK &nbsp;·&nbsp; QUESTION EVERYTHING</div>
+      </div>
+      <div class="menu-btns">
+        <button class="btn-neon"        id="btn-play"   >▶ &nbsp;PLAY</button>
+        <button class="btn-neon sec"    id="btn-levels" >◈ &nbsp;LEVEL SELECT</button>
+        <button class="btn-neon purple" id="btn-editor" >✏ &nbsp;LEVEL EDITOR</button>
+        <button class="btn-neon dim"    id="btn-my-levels">📁 &nbsp;MY LEVELS</button>
+        <button class="btn-neon dim"    id="btn-achievements">🏆 &nbsp;ACHIEVEMENTS</button>
+        <button class="btn-neon dim"    id="btn-skins">🔮 &nbsp;BALL SKINS</button>
+        <button class="btn-neon dim"    id="btn-settings">⚙ &nbsp;SETTINGS</button>
+      </div>
+      <div class="menu-stars" id="menu-stars">⭐ 0 / 60</div>
+      <div class="menu-foot">v2.3 · DRAWN REALITY ENGINE</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ LEVEL SELECT ══════════════════════════════ -->
+  <div id="screen-levelselect" class="screen">
+    <div class="ls-header">
+      <button class="btn-icon" id="btn-back-ls">&#8592;</button>
+      <h2 id="ls-title">SELECT REALITY</h2>
+      <div class="spacer"></div>
+    </div>
+    <div id="level-grid" class="level-grid" role="list"></div>
+  </div>
+
+  <!-- ════════════════════════════ GAME SCREEN ════════════════════════════ -->
+  <div id="screen-game" class="screen">
+
+    <!-- TOP HUD -->
+    <div id="hud-top">
+      <div class="hud-seg">
+        <span class="hud-lbl">INK</span>
+        <div class="ink-track" id="ink-track"
+             role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+          <div class="ink-fill" id="ink-fill"></div>
+          <div class="ink-sheen" id="ink-sheen"></div>
+        </div>
+        <span class="ink-num" id="ink-num">100</span>
+      </div>
+
+      <div class="hud-seg hud-mid">
+        <!-- Wind badge — shown when wind is active -->
+        <div id="wind-badge" class="hidden" aria-live="polite"></div>
+        <!-- Draw-lock badge — shown when drawing_disabled glitch is active -->
+        <div id="draw-lock-badge" class="hidden" aria-live="assertive">🚫 PEN LOCKED</div>
+        <span id="hud-level-name">—</span>
+      </div>
+
+      <div class="hud-seg hud-right">
+        <span class="hud-lbl">TIME</span>
+        <span class="timer-val" id="timer-val">00:00</span>
+        <button class="btn-sound" id="btn-sound-toggle" title="Toggle Sound"><span id="sound-icon">🔊</span></button>
+      </div>
+    </div>
+
+    <!-- TWO-CANVAS STACK -->
+    <div class="canvas-stack" id="canvas-stack">
+      <canvas id="game-canvas-static" aria-hidden="true"></canvas>
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- OBJECTIVE BANNER -->
+    <div id="obj-banner">
+      <span class="obj-lbl">OBJECTIVE</span>
+      <span id="obj-text">—</span>
+    </div>
+
+    <!-- GLITCH ALERT -->
+    <div id="glitch-alert" class="hidden" aria-live="assertive">
+      <div id="glitch-inner" class="glitch-inner">⚡ REALITY GLITCH ⚡</div>
+    </div>
+
+    <!-- AI MESSAGE PANEL -->
+    <div id="ai-panel" class="hidden" aria-live="polite">
+      <div class="ai-hdr">[ AI SYSTEM MSG ]</div>
+      <div id="ai-body" class="ai-body"></div>
+    </div>
+
+    <!-- BOTTOM TOOLBAR -->
+    <div id="hud-bottom">
+      <button class="tool-btn active" id="tool-draw"  aria-pressed="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg><span>DRAW</span>
+      </button>
+      <button class="tool-btn" id="tool-erase" aria-pressed="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 20H7L3 16l10-10 7 7-2.5 2.5"/><path d="M6 11l3 3"/>
+        </svg><span>ERASE</span>
+      </button>
+      <div class="mat-wrap">
+        <span class="mat-lbl">MATERIAL</span>
+        <select id="mat-select" aria-label="Material type">
+          <option value="default">Normal</option>
+          <option value="heavy">Heavy</option>
+          <option value="bouncy">Bouncy</option>
+          <option value="slippery">Slippery</option>
+          <option value="sticky">Sticky</option>
+          <option value="electric">Electric</option>
+        </select>
+      </div>
+      <button class="tool-btn" id="btn-rewind" title="Rewind (R)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/>
+        </svg><span>REWIND</span>
+      </button>
+      <button class="tool-btn" id="btn-pause" title="Pause (Esc)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+        </svg><span>PAUSE</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════ OVERLAYS ════════════════════════════════ -->
+
+  <!-- PAUSE -->
+  <div id="overlay-pause" class="overlay hidden" role="dialog" aria-label="Paused">
+    <div class="overlay-box">
+      <div class="overlay-title">— PAUSED —</div>
+      <button class="btn-neon"        id="btn-resume" >▶ RESUME</button>
+      <button class="btn-neon sec"    id="btn-restart">↺ RESTART</button>
+      <button class="btn-neon danger" id="btn-quit"   >✕ QUIT</button>
+      <button class="btn-neon dim"    id="btn-tutorial" >? TUTORIAL</button>
+      <button class="btn-neon dim"    id="btn-pause-settings">⚙ SETTINGS</button>
+    </div>
+  </div>
+
+  <!-- WIN -->
+  <div id="overlay-win" class="overlay hidden" role="dialog" aria-label="Level complete">
+    <div class="overlay-box win-box">
+      <div class="win-particles" id="win-particles" aria-hidden="true"></div>
+      <div class="overlay-title win-title">REALITY SOLVED</div>
+      <div class="overlay-sub">You've bent this reality to your will.</div>
+      <div class="win-stars" id="win-stars" aria-label="Stars earned"></div>
+      <div class="win-stats" id="win-stats"></div>
+      <button class="btn-neon"     id="btn-next"    >→ NEXT LEVEL</button>
+      <button class="btn-neon sec" id="btn-menu-win">⌂ MENU</button>
+    </div>
+  </div>
+
+  <!-- FAIL -->
+  <div id="overlay-fail" class="overlay hidden" role="dialog" aria-label="Level failed">
+    <div class="overlay-box fail-box">
+      <div class="overlay-title fail-title">REALITY BROKEN</div>
+      <div class="overlay-sub" id="fail-reason">The laws of physics have prevailed.</div>
+      <button class="btn-neon"     id="btn-retry"    >↺ RETRY</button>
+      <button class="btn-neon sec" id="btn-menu-fail">⌂ MENU</button>
+    </div>
+  </div>
+
+
+  <!-- ════════════════════════ ACHIEVEMENTS ════════════════════════ -->
+  <!-- SETTINGS SCREEN -->
+  <div id="screen-settings" class="screen">
+    <div class="ls-header">
+      <button class="btn-icon" id="btn-back-settings">&#8592;</button>
+      <h2>SETTINGS</h2>
+      <div class="spacer"></div>
+    </div>
+    <div id="settings-body" class="sett-body"></div>
+  </div>
+
+  <!-- BALL SKINS SCREEN -->
+  <div id="screen-skins" class="screen">
+    <div class="ls-header">
+      <button class="btn-icon" id="btn-back-skins">&#8592;</button>
+      <h2>BALL SKINS</h2>
+      <div class="spacer"></div>
+    </div>
+    <div id="skins-grid" class="skins-grid" role="list"></div>
+    <div class="skins-footer" id="skins-footer">Select a skin to equip it.</div>
+  </div>
+
+  <div id="screen-achievements" class="screen">
+    <div class="ls-header">
+      <button class="btn-icon" id="btn-back-ach">&#8592;</button>
+      <h2>ACHIEVEMENTS</h2>
+      <div class="spacer"></div>
+    </div>
+    <div id="ach-grid" class="ach-grid" role="list"></div>
+    <div class="ach-progress" id="ach-progress">0 / 24 unlocked</div>
+  </div>
+
+  <!-- FPS debug (F key) -->
+  <div id="fps-debug" class="hidden" aria-hidden="true">-- fps</div>
+
+</div><!-- /game-container -->
+
+<!-- ═══════════════════ SCRIPT LOAD ORDER ═══════════════════════ -->
+<script src="EventEmitter.js"></script>
+<script src="ObjectPool.js"></script>
+<script src="GameLoop.js"></script>
+<script src="levels.js"></script>
+<script src="SaveSystem.js"></script>
+<script src="AmbientMusic.js"></script>
+<script src="AudioSystem.js"></script>
+<script src="InputManager.js"></script>
+<script src="PhysicsManager.js"></script>
+<script src="DrawingManager.js"></script>
+<script src="GlitchSystem.js"></script>
+<script src="RewindSystem.js"></script>
+<script src="Renderer.js"></script>
+<script src="UIManager.js"></script>
+<script src="LevelEditor.js"></script>
+<script src="Minimap.js"></script>
+<script src="DebugConsole.js"></script>
+<script src="CapacitorBridge.js"></script>
+<script src="SettingsManager.js"></script>
+<script src="BallSkinSystem.js"></script>
+<script src="SolutionReplay.js"></script>
+<script src="AchievementSystem.js"></script>
+<script src="AchievementToast.js"></script>
+<script src="HapticManager.js"></script>
+<script src="TutorialOverlay.js"></script>
+<script src="Level1Tutorial.js"></script>
+<script src="GoalSystem.js"></script>
+<script src="SolutionTracker.js"></script>
+<script src="main.js"></script>
+
+<!-- ═══════════════════ WIND + DRAW-LOCK HUD UPDATER ════════════ -->
+<!--
+  This small inline script keeps the wind badge and draw-lock badge
+  in sync with GlitchSystem without touching UIManager's clean API.
+  It runs every 200ms — lightweight.
+-->
+<script>
+(function () {
+  let _rafHandle = null;
+  let _lastWind  = null;
+  let _lastLock  = null;
+
+  function _tick() {
+    _rafHandle = setTimeout(_tick, 200);
+    const G = window.G;
+    if (!G?.glitch || !G?.physics) return;
+
+    // ── Wind badge ───────────────────────────────────────
+    const wind   = G.physics?.windStrength ?? 0;
+    const badge  = document.getElementById('wind-badge');
+    if (badge && wind !== _lastWind) {
+      _lastWind = wind;
+      if (Math.abs(wind) < 0.05) {
+        badge.classList.add('hidden');
+      } else {
+        const dir = wind > 0 ? '→ WIND' : '← WIND';
+        const str = Math.abs(wind).toFixed(1);
+        badge.textContent = `${dir} ${str}`;
+        badge.classList.remove('hidden');
+      }
+    }
+
+    // ── Draw-lock badge ───────────────────────────────────
+    const locked   = G.glitch?.drawingDisabled ?? false;
+    const lockBadge = document.getElementById('draw-lock-badge');
+    const canvas    = document.getElementById('game-canvas');
+    if (lockBadge && locked !== _lastLock) {
+      _lastLock = locked;
+      lockBadge.classList.toggle('hidden', !locked);
+      canvas?.classList.toggle('draw-locked', locked);
+      // Also dim draw button
+      document.getElementById('tool-draw')?.classList.toggle('locked', locked);
+    }
+  }
+
+  // Start after DOM is ready and systems are initialised
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(_tick, 1000);
+  });
+})();
+</script>
+</body>
+</html>
